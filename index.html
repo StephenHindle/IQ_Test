@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognitive Assessment & IQ Estimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Smooth transitions for interactive elements */
+        .fade-enter {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .fade-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 300ms ease-out, transform 300ms ease-out;
+        }
+        
+        /* Hide scrollbars for a cleaner, app-like feel while allowing scroll if absolutely necessary */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        
+        /* Custom radio button styling */
+        input[type="radio"]:checked + div {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            color: #1d4ed8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen w-full flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+
+    <!-- Main App Container: Vertically condensed, flexible height but constrained to viewport -->
+    <div id="app-container" class="w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 flex flex-col max-h-full overflow-hidden">
+        
+        <!-- Welcome Screen -->
+        <div id="screen-welcome" class="flex flex-col h-full p-6 sm:p-8 overflow-y-auto no-scrollbar">
+            <div class="flex-grow flex flex-col justify-center items-center text-center space-y-6">
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-2">
+                    <svg class="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-slate-900">Cognitive Assessment</h1>
+                <p class="text-slate-600 text-sm sm:text-base max-w-lg">
+                    This interactive assessment evaluates your logical reasoning, mathematical ability, spatial recognition, and verbal comprehension.
+                </p>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-left max-w-lg">
+                    <h3 class="font-semibold text-amber-800 text-sm mb-1">Assessment Guidelines:</h3>
+                    <ul class="list-disc list-inside text-sm text-amber-700 space-y-1">
+                        <li>The test consists of 20 questions scaling in difficulty.</li>
+                        <li>There is no time limit, but try to complete it in one sitting.</li>
+                        <li>Read carefully; some questions are designed to test your attention to detail.</li>
+                        <li>All answers adhere to Australian English spelling and context.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-center">
+                <button onclick="startTest()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-10 rounded-xl transition-colors w-full sm:w-auto shadow-md">
+                    Begin Assessment
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="screen-quiz" class="hidden flex flex-col h-full overflow-hidden">
+            <!-- Header & Progress -->
+            <div class="p-4 sm:p-6 border-b border-slate-100 shrink-0">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider" id="question-counter">Question 1 of 20</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2">
+                    <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
+                </div>
+            </div>
+
+            <!-- Question Content -->
+            <div class="flex-grow p-4 sm:p-6 overflow-y-auto no-scrollbar" id="question-container">
+                <!-- Question content injected here via JS -->
+            </div>
+
+            <!-- Footer / Next Button -->
+            <div class="p-4 sm:p-6 border-t border-slate-100 shrink-0 bg-slate-50">
+                <button id="btn-next" onclick="nextQuestion()" disabled class="w-full sm:w-auto sm:float-right bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium py-3 px-8 rounded-xl transition-colors">
+                    Next Question
+                </button>
+                <div class="clear-both"></div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="screen-results" class="hidden flex flex-col h-full p-6 sm:p-8 overflow-y-auto no-scrollbar">
+            <div class="flex-grow flex flex-col justify-center items-center text-center space-y-6">
+                <h2 class="text-3xl font-bold text-slate-900">Your Results</h2>
+                
+                <div class="relative w-48 h-48 flex items-center justify-center">
+                    <!-- Circular Score Display -->
+                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="45" fill="none" stroke="#f1f5f9" stroke-width="8"></circle>
+                        <circle id="score-circle" cx="50" cy="50" r="45" fill="none" stroke="#3b82f6" stroke-width="8" stroke-dasharray="283" stroke-dashoffset="283" class="transition-all duration-1000 ease-out"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-xs text-slate-500 font-medium uppercase tracking-wider mb-1">Estimated IQ</span>
+                        <span id="final-iq-score" class="text-5xl font-bold text-slate-900">100</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2 max-w-md w-full text-center">
+                    <p id="result-category" class="text-lg font-semibold text-blue-700"></p>
+                    <p id="result-raw" class="text-sm text-slate-600"></p>
+                </div>
+                
+                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 text-sm text-slate-600 text-left max-w-lg w-full">
+                    <p class="mb-2"><strong>Disclaimer:</strong> This online assessment serves as an engaging cognitive proxy based on standardised logical paradigms.</p>
+                    <p>True clinical IQ assessments require administration by a certified psychologist under controlled conditions.</p>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-center">
+                <button onclick="resetTest()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-3 px-10 rounded-xl transition-colors w-full sm:w-auto">
+                    Retake Assessment
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ---------------------------------------------------------
+        // Application State
+        // ---------------------------------------------------------
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedOptionIndex = null;
+
+        // ---------------------------------------------------------
+        // Question Bank
+        // ---------------------------------------------------------
+        const questions = [
+            {
+                type: "logic",
+                question: "What number comes next in the sequence? 2, 4, 8, 16, ...",
+                options: ["24", "30", "32", "64"],
+                correct: 2
+            },
+            {
+                type: "verbal",
+                question: "Which word is the odd one out?",
+                options: ["Apple", "Banana", "Carrot", "Orange"],
+                correct: 2
+            },
+            {
+                type: "logic",
+                question: "If all Bloops are Razzies, and all Razzies are Lazzies, then all Bloops are Lazzies.",
+                options: ["True", "False", "Cannot be determined"],
+                correct: 0
+            },
+            {
+                type: "math",
+                question: "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?",
+                options: ["5 cents", "10 cents", "$1.00", "15 cents"],
+                correct: 0
+            },
+            {
+                type: "pattern",
+                question: "What number comes next in the sequence? 1, 1, 2, 3, 5, 8, 13, ...",
+                options: ["15", "21", "24", "26"],
+                correct: 1
+            },
+            {
+                type: "verbal",
+                question: "'Tree' is to 'Leaf' as 'Flower' is to...",
+                options: ["Stem", "Scent", "Petal", "Root"],
+                correct: 2
+            },
+            {
+                type: "logic",
+                question: "Unscramble the letters to form a word: C I F I C A P. What category does this word belong to?",
+                options: ["City", "Animal", "Colour", "Ocean"],
+                correct: 3 // PACIFIC
+            },
+            {
+                type: "math",
+                question: "What number comes next in the sequence? 3, 9, 27, 81, ...",
+                options: ["162", "243", "324", "405"],
+                correct: 1
+            },
+            {
+                type: "spatial",
+                question: "Which shape is conceptually least like the others?",
+                options: ["Cube", "Sphere", "Pyramid", "Circle"],
+                correct: 3 // Circle is 2D
+            },
+            {
+                type: "verbal",
+                question: "If you rearrange the letters 'ANIGETNRA', you would have the name of a...",
+                options: ["Ocean", "Country", "State", "City"],
+                correct: 1 // ARGENTINA
+            },
+            {
+                type: "math",
+                question: "Mary, who is 16 years old, is four times as old as her brother. How old will Mary be when she is twice as old as her brother?",
+                options: ["20", "24", "28", "32"],
+                correct: 1 // Brother is 4. Diff is 12. When she is 24, he is 12.
+            },
+            {
+                type: "pattern",
+                question: "Select the missing number in the matrix.",
+                matrix: "8 &nbsp;|&nbsp; 2 &nbsp;|&nbsp; 16<br>4 &nbsp;|&nbsp; 5 &nbsp;|&nbsp; 20<br>3 &nbsp;|&nbsp; 9 &nbsp;|&nbsp; ?",
+                options: ["12", "24", "27", "30"],
+                correct: 2 // Col 1 * Col 2 = Col 3
+            },
+            {
+                type: "verbal",
+                question: "Which word does NOT belong with the others?",
+                options: ["Tyre", "Steering wheel", "Engine", "Car"],
+                correct: 3 // Parts vs Whole
+            },
+            {
+                type: "math",
+                question: "John needs 13 bottles of water from the store. John can only carry 3 at a time. What is the minimum number of trips John needs to make?",
+                options: ["3", "4", "5", "6"],
+                correct: 2 // 5 trips (5 * 3 = 15)
+            },
+            {
+                type: "pattern",
+                question: "What letter comes next? O, T, T, F, F, S, S, E, ...",
+                options: ["E", "N", "T", "S"],
+                correct: 1 // One, Two, Three... Nine
+            },
+            {
+                type: "spatial",
+                question: "If you fold a square piece of paper in half, then in half again, then punch a single hole completely through the folded middle, how many holes will there be when you unfold the paper?",
+                options: ["1", "2", "4", "8"],
+                correct: 2 // 4 layers pierced
+            },
+            {
+                type: "logic",
+                question: "PEACH is to HCAEP as 46251 is to...",
+                options: ["15264", "51462", "12564", "15246"],
+                correct: 0 // Reversal
+            },
+            {
+                type: "verbal",
+                question: "'Book' is to 'Reading' as 'Fork' is to...",
+                options: ["Eating", "Cutlery", "Silverware", "Kitchen"],
+                correct: 0
+            },
+            {
+                type: "pattern",
+                question: "Find the missing number in the sequence.",
+                matrix: "12, 45, 57<br>23, 34, 57<br>41, 14, ?",
+                options: ["50", "55", "60", "65"],
+                correct: 1 // First + Second = Third
+            },
+            {
+                type: "logic",
+                question: "No reptiles have fur. All snakes are reptiles. Therefore, no snakes have fur.",
+                options: ["True", "False", "Cannot be determined"],
+                correct: 0
+            }
+        ];
+
+        // ---------------------------------------------------------
+        // Core Logic
+        // ---------------------------------------------------------
+        
+        function getEl(id) { return document.getElementById(id); }
+
+        function showScreen(screenId) {
+            ['screen-welcome', 'screen-quiz', 'screen-results'].forEach(id => {
+                getEl(id).classList.add('hidden');
+            });
+            getEl(screenId).classList.remove('hidden');
+        }
+
+        function startTest() {
+            currentQuestionIndex = 0;
+            score = 0;
+            showScreen('screen-quiz');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            // Reset selection state
+            selectedOptionIndex = null;
+            getEl('btn-next').disabled = true;
+
+            const q = questions[currentQuestionIndex];
+            const container = getEl('question-container');
+            
+            // Animation reset
+            container.classList.remove('fade-enter-active');
+            container.classList.add('fade-enter');
+
+            // Build Matrix visual if it exists
+            let matrixHTML = '';
+            if (q.matrix) {
+                matrixHTML = `
+                <div class="flex justify-center my-6">
+                    <div class="font-mono text-center text-xl bg-slate-100 p-6 rounded-xl border border-slate-200 tracking-widest leading-loose">
+                        ${q.matrix}
+                    </div>
+                </div>`;
+            }
+
+            // Build Options
+            let optionsHTML = '<div class="space-y-3 mt-6">';
+            q.options.forEach((opt, index) => {
+                optionsHTML += `
+                    <label class="relative block cursor-pointer group">
+                        <input type="radio" name="option" class="peer sr-only" value="${index}" onchange="selectOption(${index})">
+                        <div class="w-full p-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium transition-all group-hover:border-blue-300 group-hover:bg-blue-50">
+                            ${opt}
+                        </div>
+                    </label>
+                `;
+            });
+            optionsHTML += '</div>';
+
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                    ${q.question}
+                </h2>
+                ${matrixHTML}
+                ${optionsHTML}
+            `;
+
+            // Trigger reflow for animation
+            void container.offsetWidth;
+            container.classList.add('fade-enter-active');
+            container.classList.remove('fade-enter');
+
+            // Update UI elements
+            getEl('question-counter').innerText = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+            
+            // Update progress bar
+            const progressPercentage = ((currentQuestionIndex) / questions.length) * 100;
+            getEl('progress-bar').style.width = `${progressPercentage}%`;
+            
+            // Button text changes on last question
+            getEl('btn-next').innerText = currentQuestionIndex === questions.length - 1 ? 'Submit Assessment' : 'Next Question';
+        }
+
+        function selectOption(index) {
+            selectedOptionIndex = index;
+            getEl('btn-next').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (selectedOptionIndex === null) return;
+
+            // Check answer
+            if (selectedOptionIndex === questions[currentQuestionIndex].correct) {
+                score++;
+            }
+
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                finishTest();
+            }
+        }
+
+        function calculateIQ(rawScore, maxScore) {
+            // Formula to map 0-20 to a standard IQ bell curve proxy (Range ~70 to 140+)
+            // Score 0 = 70, Score 10 = 105, Score 15 = 122.5, Score 20 = 140
+            let iq = Math.round(70 + (rawScore * 3.5));
+            return iq;
+        }
+
+        function getCategory(iq) {
+            if (iq >= 130) return "Highly Gifted";
+            if (iq >= 120) return "Superior / Gifted";
+            if (iq >= 110) return "High Average";
+            if (iq >= 90) return "Average";
+            if (iq >= 80) return "Low Average";
+            return "Below Average";
+        }
+
+        function finishTest() {
+            showScreen('screen-results');
+            getEl('progress-bar').style.width = '100%';
+
+            const estimatedIQ = calculateIQ(score, questions.length);
+            const category = getCategory(estimatedIQ);
+
+            getEl('final-iq-score').innerText = estimatedIQ;
+            getEl('result-category').innerText = `Classification: ${category}`;
+            getEl('result-raw').innerText = `Raw Score: ${score} out of ${questions.length} correct`;
+
+            // Animate SVG Circle
+            setTimeout(() => {
+                // Circumference is 2 * PI * r = 2 * 3.14159 * 45 = 282.7 (rounded to 283)
+                const dashArray = 283;
+                // Min IQ displayed is ~70, Max ~145
+                const iqFloor = 70;
+                const iqCeil = 140;
+                let pct = (estimatedIQ - iqFloor) / (iqCeil - iqFloor);
+                pct = Math.max(0, Math.min(1, pct)); // Clamp between 0 and 1
+                
+                const dashOffset = dashArray - (dashArray * pct);
+                getEl('score-circle').style.strokeDashoffset = dashOffset;
+            }, 100);
+        }
+
+        function resetTest() {
+            getEl('score-circle').style.strokeDashoffset = 283; // reset animation
+            showScreen('screen-welcome');
+        }
+
+    </script>
+</body>
+</html>
